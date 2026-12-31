@@ -25,7 +25,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     env:
-      E2E_STARLOOM_URL: http://localhost:18080
+      E2E_HOMEASSISTANT_URL: http://localhost:18123
       E2E_RENDERER_URL: http://localhost:18081
     steps:
       - uses: actions/checkout@v4

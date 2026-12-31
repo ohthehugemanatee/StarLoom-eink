@@ -8,8 +8,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse, Response
 
 from starloom_eink.config import Settings
+from starloom_eink.homeassistant import HomeAssistantError, fetch_children
 from starloom_eink.render import DEFAULT_COLORS, render
-from starloom_eink.starloom import ChildStats, StarLoomError, fetch_children
+from starloom_eink.starloom import ChildStats
 from starloom_eink.testpattern import render_test_pattern
 
 log = logging.getLogger(__name__)
@@ -49,9 +50,9 @@ def test_png() -> Response:
 def stars_png(request: Request) -> Response:
     s: Settings = request.app.state.settings
     try:
-        children = fetch_children(s.starloom_url, s.starloom_api_key)
-    except (StarLoomError, httpx.HTTPError) as e:
-        log.warning("StarLoom unavailable: %s: %s", type(e).__name__, e)
+        children = fetch_children(s.homeassistant_url, s.homeassistant_token, s.children)
+    except (HomeAssistantError, httpx.HTTPError) as e:
+        log.warning("Home Assistant unavailable: %s: %s", type(e).__name__, e)
         return Response(status_code=503)
     colors = band_colors(children, s.child_colors)
     return _png(render(children, datetime.now(UTC), s.tz, s.date_format, colors))

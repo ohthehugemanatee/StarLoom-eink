@@ -4,13 +4,14 @@ import pytest
 
 from starloom_eink.config import Settings
 
-BASE = {"STARLOOM_URL": "http://starloom:8080", "STARLOOM_API_KEY": "sa_secret"}
+BASE = {"HOMEASSISTANT_URL": "http://ha:8123", "HOMEASSISTANT_TOKEN": "ha_secret", "CHILDREN": "Anna, Bob"}
 
 
 def test_defaults():
     s = Settings.from_env(BASE)
-    assert s.starloom_url == "http://starloom:8080"
-    assert s.starloom_api_key == "sa_secret"
+    assert s.homeassistant_url == "http://ha:8123"
+    assert s.homeassistant_token == "ha_secret"
+    assert s.children == ["Anna", "Bob"]
     assert s.tz == ZoneInfo("Europe/Berlin")
     assert s.date_format == "%d.%m."
     assert s.child_colors == {}
@@ -24,7 +25,7 @@ def test_overrides():
     assert s.child_colors == {"Anna": "green"}
 
 
-@pytest.mark.parametrize("missing", ["STARLOOM_URL", "STARLOOM_API_KEY"])
+@pytest.mark.parametrize("missing", ["HOMEASSISTANT_URL", "HOMEASSISTANT_TOKEN", "CHILDREN"])
 def test_required(missing):
     env = {k: v for k, v in BASE.items() if k != missing}
     with pytest.raises(ValueError, match=missing):
@@ -38,6 +39,8 @@ def test_required(missing):
         ("CHILD_COLORS", "{not json"),
         ("CHILD_COLORS", '{"Anna": "purple"}'),
         ("CHILD_COLORS", '["green"]'),
+        ("CHILDREN", "Anna,,Bob"),
+        ("CHILDREN", "A,B,C,D,E"),
     ],
 )
 def test_invalid(var, value):
@@ -45,5 +48,5 @@ def test_invalid(var, value):
         Settings.from_env({**BASE, var: value})
 
 
-def test_key_not_in_repr():
-    assert "sa_secret" not in repr(Settings.from_env(BASE))
+def test_token_not_in_repr():
+    assert "ha_secret" not in repr(Settings.from_env(BASE))

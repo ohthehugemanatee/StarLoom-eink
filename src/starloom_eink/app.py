@@ -8,9 +8,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse, Response
 
 from starloom_eink.config import Settings
-from starloom_eink.homeassistant import HomeAssistantError, fetch_children
+from starloom_eink.homeassistant import ChildStats, HomeAssistantError, fetch_children
 from starloom_eink.render import DEFAULT_COLORS, render
-from starloom_eink.starloom import ChildStats
 from starloom_eink.testpattern import render_test_pattern
 
 log = logging.getLogger(__name__)

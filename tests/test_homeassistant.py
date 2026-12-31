@@ -3,8 +3,7 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from starloom_eink.homeassistant import HomeAssistantError, fetch_children
-from starloom_eink.starloom import ChildStats
+from starloom_eink.homeassistant import ChildStats, HomeAssistantError, fetch_children
 
 TOKEN = "secret_token_value"
 BASE = "http://ha.test:8123"

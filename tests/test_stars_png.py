@@ -7,10 +7,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 import starloom_eink.app as app_module
-from starloom_eink.homeassistant import HomeAssistantError
+from starloom_eink.homeassistant import ChildStats, HomeAssistantError
 from starloom_eink.palette import PALETTE
 from starloom_eink.render import BORDER, card_box
-from starloom_eink.starloom import ChildStats
 
 TOKEN = "secret_token_value"
 KIDS = [ChildStats("Anna", 3, None, None), ChildStats("Bob", 5, None, None)]

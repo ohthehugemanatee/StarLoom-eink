@@ -1,23 +1,28 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 
-from starloom_eink.starloom import fetch_children
+from starloom_eink.homeassistant import HomeAssistantError, fetch_children
+from starloom_eink.starloom import ChildStats
+
+from .conftest import NOW
 
 pytestmark = pytest.mark.e2e
 
 
-def recent(stamp):
-    now = datetime.now(UTC)
-    return now - timedelta(minutes=10) < stamp <= now + timedelta(minutes=1)
+def test_fetch_children_matches_seed(homeassistant_url, token):
+    assert fetch_children(homeassistant_url, token, ["Alice", "Bob"]) == [
+        ChildStats("Alice", 6, datetime.fromtimestamp(NOW - 60, UTC), datetime.fromtimestamp(NOW - 30, UTC), "Make bed"),
+        ChildStats("Bob", 0, None, None),
+    ]
 
 
-def test_fetch_children_matches_seed(starloom_url, seeded):
-    children = {c.name: c for c in fetch_children(starloom_url, seeded["api_key"])}
-    assert set(children) == {c["name"] for c in seeded["children"]}
-    for expected in seeded["children"]:
-        got = children[expected["name"]]
-        assert got.balance == expected["balance"]
-        assert recent(got.last_award) if expected["awarded"] else got.last_award is None
-        assert recent(got.last_spend) if expected["spent"] else got.last_spend is None
-        assert got.last_award_note == expected["note"]
+@pytest.mark.parametrize("name,reason", [("Carol", "unavailable"), ("Nobody", "HTTP 404")])
+def test_child_without_a_total_raises(homeassistant_url, token, name, reason):
+    with pytest.raises(HomeAssistantError, match=reason):
+        fetch_children(homeassistant_url, token, [name])
+
+
+def test_bad_token_raises(homeassistant_url, token):
+    with pytest.raises(HomeAssistantError, match="HTTP 401"):
+        fetch_children(homeassistant_url, "wrong", ["Alice"])

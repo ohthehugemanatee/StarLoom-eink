@@ -4,7 +4,8 @@ import time
 import httpx
 import pytest
 
-RPC = "/api/starapp.api.v1.StarAppService"
+CLIENT_ID = "http://e2e.test/"
+NOW = int(time.time())
 
 
 def _env(name):
@@ -28,9 +29,9 @@ def _wait(url):
 
 
 @pytest.fixture(scope="session")
-def starloom_url():
-    url = _env("E2E_STARLOOM_URL")
-    _wait(f"{url}/metrics")
+def homeassistant_url():
+    url = _env("E2E_HOMEASSISTANT_URL")
+    _wait(f"{url}/api/onboarding")
     return url
 
 
@@ -42,39 +43,29 @@ def renderer_url():
 
 
 @pytest.fixture(scope="session")
-def seeded(starloom_url):
-    """Seed a fresh StarLoom; return ids, expected values and a read-only key."""
-    with httpx.Client(base_url=f"{starloom_url}{RPC}") as admin:
+def token(homeassistant_url):
+    """Onboard a fresh Home Assistant, set the star entities, return a token."""
+    user = {"name": "E2E", "username": "e2e", "password": "password123", "language": "en"}
+    with httpx.Client(base_url=homeassistant_url, timeout=30) as ha:
+        res = ha.post("/api/onboarding/users", json={**user, "client_id": CLIENT_ID}).raise_for_status()
+        grant = {"grant_type": "authorization_code", "code": res.json()["auth_code"], "client_id": CLIENT_ID}
+        access = ha.post("/auth/token", data=grant).raise_for_status().json()["access_token"]
 
-        def call(method, body=None):
-            res = admin.post(f"/{method}", json=body or {})
-            res.raise_for_status()
-            return res.json()
+        def seed(name, stars, entries):
+            for entity, state, attributes in (
+                ("choreops_stars", stars, {}),
+                ("star_ledger", str(NOW), {"entries": entries}),
+            ):
+                ha.post(
+                    f"/api/states/sensor.{name}_{entity}",
+                    json={"state": state, "attributes": attributes},
+                    headers={"Authorization": f"Bearer {access}"},
+                ).raise_for_status()
 
-        call("LoginWithUsernameAndPassword", {"username": "admin", "password": "admin"})
-        call("CreateFamily", {"name": "E2E"})
-
-        def child(name, username):
-            body = {"displayName": name, "username": username, "password": "password123"}
-            return call("CreateChildMember", body)["member"]["id"]
-
-        alice = child("Alice", "alice")
-        bob = child("Bob", "bob")
-        long = child("Maximiliane-Charlotte Longname", "maxi")
-
-        call("AwardStars", {"childMemberId": alice, "amount": 5, "note": "chores"})
-        call("AwardStars", {"childMemberId": alice, "amount": 3, "note": "reading"})
-        call("AwardStars", {"childMemberId": bob, "amount": 4, "note": "chores"})
-        reward = call("CreateReward", {"title": "Ice cream", "costStars": 2, "approvalRequired": True})
-        redemption = call("RequestRedemption", {"rewardId": reward["reward"]["id"], "childMemberId": alice})
-        call("ApproveRedemption", {"redemptionId": redemption["redemption"]["id"]})
-        key = call("CreateApiKey", {"name": "e2e", "readOnly": True})["secret"]
-
-    return {
-        "api_key": key,
-        "children": [
-            {"id": alice, "name": "Alice", "balance": 6, "awarded": True, "spent": True, "note": "reading"},
-            {"id": bob, "name": "Bob", "balance": 4, "awarded": True, "spent": False, "note": "chores"},
-            {"id": long, "name": "Maximiliane-Charlotte Longname", "balance": 0, "awarded": False, "spent": False, "note": ""},
-        ],
-    }
+        seed("alice", "6.0", [
+            [NOW - 60, 8.0, 8.0, "chores", "Make bed"],
+            [NOW - 30, -2.0, 6.0, "rewards", "Ice cream"],
+        ])
+        seed("bob", "0.0", [])
+        seed("carol", "unavailable", [])
+    return access

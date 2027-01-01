@@ -11,25 +11,26 @@ from starloom_eink.render import BORDER, card_box
 pytestmark = pytest.mark.e2e
 
 
-def get(monkeypatch, url, key):
-    monkeypatch.setenv("STARLOOM_URL", url)
-    monkeypatch.setenv("STARLOOM_API_KEY", key)
+def get(monkeypatch, url, token):
+    monkeypatch.setenv("HOMEASSISTANT_URL", url)
+    monkeypatch.setenv("HOMEASSISTANT_TOKEN", token)
+    monkeypatch.setenv("CHILDREN", "Alice,Bob")
     monkeypatch.delenv("CHILD_COLORS", raising=False)
     with TestClient(app) as client:
         return client.get("/stars.png")
 
 
-def test_stars_png_from_seeded_starloom(monkeypatch, starloom_url, seeded):
-    res = get(monkeypatch, starloom_url, seeded["api_key"])
+def test_stars_png_from_seeded_home_assistant(monkeypatch, homeassistant_url, token):
+    res = get(monkeypatch, homeassistant_url, token)
     assert res.status_code == 200
     with Image.open(io.BytesIO(res.content)) as img:
         img = img.convert("RGB")
         assert img.size == (800, 480)
         assert {c for _, c in img.getcolors(1 << 24)} <= set(PALETTE.values())
-        bands = [img.getpixel((card_box(i, 3)[0] + BORDER + 2, BORDER + 2)) for i in range(3)]
-    assert bands == [PALETTE["blue"], PALETTE["red"], PALETTE["green"]]
+        bands = [img.getpixel((card_box(i, 2)[0] + BORDER + 2, BORDER + 2)) for i in range(2)]
+    assert bands == [PALETTE["blue"], PALETTE["red"]]
 
 
-def test_unreachable_starloom_is_503(monkeypatch, starloom_url):
-    res = get(monkeypatch, "http://127.0.0.1:1", "sa_whatever")
+def test_unreachable_home_assistant_is_503(monkeypatch, renderer_url):
+    res = get(monkeypatch, "http://127.0.0.1:1", "whatever")
     assert res.status_code == 503

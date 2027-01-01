@@ -1,15 +1,14 @@
 services:
-  starloom:
-    image: ghcr.io/jamesread/starloom:1.10.0
-    environment:
-      STARAPP_SECURE_COOKIES: "false"
+  homeassistant:
+    image: homeassistant/home-assistant:2026.12.4
     ports:
-      - "18080:8080"
+      - "18123:8123"
   renderer:
     image: starloom-eink:e2e
     build: ..
     environment:
-      STARLOOM_URL: http://starloom:8080
-      STARLOOM_API_KEY: unused
+      HOMEASSISTANT_URL: http://homeassistant:8123
+      HOMEASSISTANT_TOKEN: unused
+      CHILDREN: Alice
     ports:
       - "18081:8080"

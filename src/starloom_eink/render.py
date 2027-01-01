@@ -8,8 +8,8 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw, ImageFont
 
+from starloom_eink.homeassistant import ChildStats
 from starloom_eink.palette import PALETTE, snap_to_palette
-from starloom_eink.starloom import ChildStats
 
 WIDTH, HEIGHT = 800, 480
 FOOTER = 24

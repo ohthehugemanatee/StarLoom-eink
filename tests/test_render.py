@@ -18,7 +18,7 @@ from starloom_eink.render import (
     render,
     updated_label,
 )
-from starloom_eink.starloom import ChildStats
+from starloom_eink.homeassistant import ChildStats
 
 NOW = datetime(2026, 10, 11, 9, 46, tzinfo=UTC)
 DEFAULT = ["blue", "red", "green", "yellow"]

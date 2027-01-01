@@ -1,16 +1,24 @@
 import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import httpx
-
-from starloom_eink.starloom import ChildStats
 
 CORRECTION = ("Increment ", "Correction: ")
 
 
 class HomeAssistantError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class ChildStats:
+    name: str
+    balance: int
+    last_award: datetime | None
+    last_spend: datetime | None
+    last_award_note: str = ""
 
 
 def _note(name: str) -> str:

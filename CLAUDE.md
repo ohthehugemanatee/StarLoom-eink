@@ -1,6 +1,6 @@
 # CLAUDE.md — repo-wide rules for agents
 
-e-ink renderer sidecar for data in a self-hosted [StarLoom](https://github.com/jamesread/StarLoom) instance.
+e-ink renderer for the children's star totals in Home Assistant.
 
 ## Workflow
 

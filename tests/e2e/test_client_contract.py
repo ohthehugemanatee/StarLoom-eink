@@ -2,8 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from starloom_eink.homeassistant import HomeAssistantError, fetch_children
-from starloom_eink.starloom import ChildStats
+from starloom_eink.homeassistant import ChildStats, HomeAssistantError, fetch_children
 
 from .conftest import NOW
 
